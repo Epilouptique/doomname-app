@@ -7,7 +7,7 @@ module.exports = () => {
   expo: {
     name: 'DoomName',
     slug: 'doomname',
-    version: '1.1.0',
+    version: '1.1.1',
     orientation: 'portrait',
     icon: './assets/doomname-logo-light-512.png',
     scheme: 'doomname',
