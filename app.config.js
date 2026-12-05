@@ -35,6 +35,13 @@ module.exports = () => {
         ITSAppUsesNonExemptEncryption: false,
         CFBundleDisplayName: 'DoomName',
       },
+      // Universal Links : le magic link (https://www.doomname.com/open-app.html)
+      // doit ouvrir l'app directement depuis Mail/Gmail, qui bloquent la
+      // redirection JS vers le schéma personnalisé doomname://. Nécessite le
+      // fichier .well-known/apple-app-site-association servi par doomname-web
+      // (appID 297JUK3XT4.fr.dahuconcept.doomname). Voir app/+native-intent.ts
+      // pour le mapping du chemin /open-app.html vers l'écran manage.
+      associatedDomains: ['applinks:www.doomname.com', 'applinks:doomname.com'],
     },
     android: {
       package: 'fr.dahuconcept.doomname',
@@ -57,6 +64,21 @@ module.exports = () => {
       // FCM (play-services-measurement) ajoute par défaut. Évite aussi une
       // déclaration "publicité" dans le formulaire Data safety du Play Store.
       blockedPermissions: ['com.google.android.gms.permission.AD_ID'],
+      // App Links : équivalent Android des Universal Links iOS ci-dessus — le
+      // magic link ouvre l'app directement même depuis Gmail. autoVerify
+      // déclenche la vérification automatique via .well-known/assetlinks.json
+      // (servi par doomname-web, empreinte SHA-256 de la clé de signature Play).
+      intentFilters: [
+        {
+          action: 'VIEW',
+          autoVerify: true,
+          data: [
+            { scheme: 'https', host: 'www.doomname.com' },
+            { scheme: 'https', host: 'doomname.com' },
+          ],
+          category: ['BROWSABLE', 'DEFAULT'],
+        },
+      ],
       adaptiveIcon: {
         foregroundImage: './assets/doomname-logo-light-512.png',
         backgroundColor: '#d97757',
