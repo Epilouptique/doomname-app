@@ -34,6 +34,10 @@ const PAGE_SIZE = 20;
 const logoDark = require('../assets/doomname-logo-dark.png');
 const logoLight = require('../assets/doomname-logo-light.png');
 
+// Cible tactile ≥ 48 dp de haut autour des petites icônes ; ±9 en largeur, soit
+// la moitié de l'écart entre les icônes de l'en-tête, pour éviter tout chevauchement.
+const HIT = { top: 15, bottom: 15, left: 9, right: 9 };
+
 const keyExtractor = (item: any) => String(item.id);
 
 // ID client Google de type "Web" (audience du jeton). Défini au build via
@@ -681,24 +685,24 @@ export default function HomeScreen() {
         <View style={s.headerRight}>
           {connected && (
             <>
-              <TouchableOpacity accessibilityRole="button" accessibilityLabel={t('a11y.search_alerts')} accessibilityState={{ expanded: listSearchOpen }} onPress={toggleListSearch} hitSlop={8}>
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel={t('a11y.search_alerts')} accessibilityState={{ expanded: listSearchOpen }} onPress={toggleListSearch} hitSlop={HIT}>
                 <Ionicons name={listSearchOpen ? 'search' : 'search-outline'} size={23} color={listSearchOpen ? c.accent : c.textMuted} />
               </TouchableOpacity>
-              <TouchableOpacity accessibilityRole="button" accessibilityLabel={t('a11y.filter_alerts')} accessibilityState={{ expanded: filterOpen }} onPress={toggleFilter} hitSlop={8}>
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel={t('a11y.filter_alerts')} accessibilityState={{ expanded: filterOpen }} onPress={toggleFilter} hitSlop={HIT}>
                 <Ionicons name={filterOpen ? 'funnel' : 'funnel-outline'} size={22} color={filterOpen ? c.accent : c.textMuted} />
               </TouchableOpacity>
             </>
           )}
           {/* Paramètres visible même déconnecté. */}
-          <TouchableOpacity accessibilityRole="button" accessibilityLabel={t('a11y.settings')} onPress={() => router.push('/settings')} hitSlop={8}>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel={t('a11y.settings')} onPress={() => router.push('/settings')} hitSlop={HIT}>
             <Ionicons name="settings-outline" size={23} color={c.textMuted} />
           </TouchableOpacity>
           {connected ? (
-            <TouchableOpacity accessibilityRole="button" accessibilityLabel={t('a11y.logout')} onPress={logout} hitSlop={8}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel={t('a11y.logout')} onPress={logout} hitSlop={HIT}>
               <Ionicons name="log-out-outline" size={24} color={c.textMuted} />
             </TouchableOpacity>
           ) : (
-            <TouchableOpacity accessibilityRole="button" accessibilityLabel={t('a11y.login')} onPress={() => { setLoginOpen(true); setLoginStep('email'); }} hitSlop={8}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel={t('a11y.login')} onPress={() => { setLoginOpen(true); setLoginStep('email'); }} hitSlop={HIT}>
               <Ionicons name="log-in-outline" size={24} color={c.textMuted} />
             </TouchableOpacity>
           )}
@@ -723,7 +727,7 @@ export default function HomeScreen() {
             onSubmitEditing={() => connected ? addDirect(domain, 'main') : checkDomain()}
           />
           {domain.length > 0 && (
-            <TouchableOpacity accessibilityRole="button" accessibilityLabel={t('a11y.clear')} onPress={() => { setDomain(''); setResult(null); setSubscribeMsg(''); }} style={{ paddingHorizontal: 8 }} hitSlop={8}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel={t('a11y.clear')} onPress={() => { setDomain(''); setResult(null); setSubscribeMsg(''); }} style={{ paddingHorizontal: 8 }} hitSlop={HIT}>
               <Ionicons name="close" size={18} color={c.textDim} />
             </TouchableOpacity>
           )}
@@ -867,7 +871,7 @@ export default function HomeScreen() {
                       autoCapitalize="none" autoCorrect={false} autoFocus
                     />
                     {listSearch.length > 0 && (
-                      <TouchableOpacity accessibilityRole="button" accessibilityLabel={t('a11y.clear')} onPress={() => setListSearch('')} style={{ paddingHorizontal: 10 }} hitSlop={8}>
+                      <TouchableOpacity accessibilityRole="button" accessibilityLabel={t('a11y.clear')} onPress={() => setListSearch('')} style={{ paddingHorizontal: 10 }} hitSlop={HIT}>
                         <Ionicons name="close" size={18} color={c.textDim} />
                       </TouchableOpacity>
                     )}
@@ -1067,7 +1071,7 @@ const s = StyleSheet.create({
 
   hint: { fontSize: 13, marginBottom: 10 },
   suggestionsWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  suggestionChip: { flexDirection: 'row', alignItems: 'center', gap: 6, borderWidth: 1, borderRadius: 20, paddingVertical: 7, paddingLeft: 12, paddingRight: 6 },
+  suggestionChip: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, borderWidth: 1, borderRadius: 22, paddingVertical: 7, paddingLeft: 14, paddingRight: 10 },
   suggestionText: { flexShrink: 1, fontSize: 14 },
   suggestionPlus: { width: 18, height: 18, borderRadius: 9, justifyContent: 'center', alignItems: 'center' },
 
