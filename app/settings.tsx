@@ -7,6 +7,7 @@ import {
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useColors, Radius } from '../constants/theme';
+import { textWidth } from '../constants/layout';
 import { useTheme } from '../lib/theme';
 import { useLang } from '../lib/lang';
 import { PAYPAL_URL, KOFI_URL } from '../constants/support';
@@ -310,7 +311,7 @@ export default function SettingsScreen() {
 }
 
 const s = StyleSheet.create({
-  container: { padding: 16, paddingTop: 24, gap: 12, paddingBottom: 48 },
+  container: { ...textWidth, padding: 16, paddingTop: 24, gap: 12, paddingBottom: 48 },
   subtitle: { fontSize: 14, marginBottom: 8, lineHeight: 20 },
   section: {
     borderRadius: Radius.lg, padding: 16,

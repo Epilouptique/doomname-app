@@ -9,12 +9,15 @@ import { useRouter, useLocalSearchParams, useFocusEffect } from 'expo-router';
 import * as Notifications from 'expo-notifications';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
-  useSharedValue, useAnimatedStyle, withTiming, runOnJS, FadeIn, FadeOut,
+  useSharedValue, useAnimatedStyle, useDerivedValue, withTiming, runOnJS, FadeIn, FadeOut,
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useColors, Radius } from '../constants/theme';
+import {
+  homeWidth, modalWidth, useListLayout, LIST_GAP, SCREEN_PADDING, MODAL_ORIENTATIONS, SWIPE_MAX_THRESHOLD,
+} from '../constants/layout';
 import { useTheme } from '../lib/theme';
 import { useLang } from '../lib/lang';
 import { syncPushToken, unregisterPushToken } from '../lib/notifications';
@@ -64,12 +67,14 @@ const APPLE_PENDING_NAME_KEY = 'doomname_apple_pending_name';
 
 // Ligne d'alerte avec swipe progressif (Reanimated) :
 //  • glissé vers la GAUCHE → activer/désactiver ; vers la DROITE → supprimer.
-//  • sous 50% de la largeur : icône seule ; au-dessus : icône + texte.
-//  • au relâchement : action si ≥ 50%, sinon retour à l'état initial.
+//  • sous le seuil (50% de la largeur, plafonné sur grand écran) : icône seule ;
+//    au-dessus : icône + texte.
+//  • au relâchement : action si le seuil est atteint, sinon retour à l'état initial.
 // Mémoïsé pour éviter les re-rendus de toute la liste au moindre changement d'état.
-const AlertRow = memo(function AlertRow({ item, c, hl, onDelete, onToggle }: {
+const AlertRow = memo(function AlertRow({ item, c, hl, width, onDelete, onToggle }: {
   item: any;
   c: any;
+  width: number;
   hl?: 'green' | 'red';
   onDelete: (id: number, domain: string) => void;
   onToggle: (id: number, active: boolean) => void;
@@ -77,6 +82,7 @@ const AlertRow = memo(function AlertRow({ item, c, hl, onDelete, onToggle }: {
   const { t } = useLang();
   const tx = useSharedValue(0);
   const rowW = useSharedValue(0);
+  const threshold = useDerivedValue(() => Math.min(rowW.value * 0.5, SWIPE_MAX_THRESHOLD));
   const bg = hl === 'green' ? c.successDim : hl === 'red' ? c.dangerDim : c.surface;
   const bd = hl === 'green' ? c.successBorder : hl === 'red' ? c.dangerBorder : c.border;
   const isAvailable = item.last_status === 'available';
@@ -86,12 +92,11 @@ const AlertRow = memo(function AlertRow({ item, c, hl, onDelete, onToggle }: {
     .failOffsetY([-12, 12])
     .onUpdate(e => { tx.value = e.translationX; })
     .onEnd(() => {
-      const half = rowW.value * 0.5;
-      if (tx.value <= -half) {
+      if (tx.value <= -threshold.value) {
         // Glissé à gauche assez loin → toggle, puis retour.
         tx.value = withTiming(0, { duration: 160 });
         runOnJS(onToggle)(item.id, item.active);
-      } else if (tx.value >= half) {
+      } else if (tx.value >= threshold.value) {
         // Glissé à droite assez loin → suppression (sort par la droite).
         tx.value = withTiming(rowW.value, { duration: 160 });
         runOnJS(onDelete)(item.id, item.domain);
@@ -103,13 +108,13 @@ const AlertRow = memo(function AlertRow({ item, c, hl, onDelete, onToggle }: {
   const cardStyle = useAnimatedStyle(() => ({ transform: [{ translateX: tx.value }] }));
   // Action gauche (Supprimer) révélée quand on glisse à droite (tx > 0).
   const deleteStyle = useAnimatedStyle(() => ({ opacity: tx.value > 0 ? 1 : 0 }));
-  const deleteTextStyle = useAnimatedStyle(() => ({ opacity: tx.value >= rowW.value * 0.5 ? 1 : 0 }));
+  const deleteTextStyle = useAnimatedStyle(() => ({ opacity: tx.value >= threshold.value ? 1 : 0 }));
   // Action droite (Activer/Désactiver) révélée quand on glisse à gauche (tx < 0).
   const toggleStyle = useAnimatedStyle(() => ({ opacity: tx.value < 0 ? 1 : 0 }));
-  const toggleTextStyle = useAnimatedStyle(() => ({ opacity: tx.value <= -rowW.value * 0.5 ? 1 : 0 }));
+  const toggleTextStyle = useAnimatedStyle(() => ({ opacity: tx.value <= -threshold.value ? 1 : 0 }));
 
   return (
-    <View style={s.rowWrap} onLayout={e => { rowW.value = e.nativeEvent.layout.width; }}>
+    <View style={[s.rowWrap, { width }]} onLayout={e => { rowW.value = e.nativeEvent.layout.width; }}>
       {/* Fond action SUPPRIMER (gauche) */}
       <Animated.View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={[StyleSheet.absoluteFill, s.actionLayer, { backgroundColor: c.danger, justifyContent: 'flex-start' }, deleteStyle]}>
         <Ionicons name="trash-outline" size={22} color={c.onFill} />
@@ -170,6 +175,7 @@ export default function HomeScreen() {
   const c = useColors(dark);
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { columns, itemWidth } = useListLayout();
   const inputRef = useRef<TextInput>(null);
 
   // Compte
@@ -657,8 +663,8 @@ export default function HomeScreen() {
   const subbedSet = useMemo(() => new Set(subs.map(s => String(s.domain).toLowerCase())), [subs]);
 
   const renderItem = useCallback(({ item }: { item: any }) => (
-    <AlertRow item={item} c={c} hl={highlight[item.id]} onDelete={deleteSub} onToggle={toggleSub} />
-  ), [c, highlight, deleteSub, toggleSub]);
+    <AlertRow item={item} c={c} hl={highlight[item.id]} width={itemWidth} onDelete={deleteSub} onToggle={toggleSub} />
+  ), [c, highlight, itemWidth, deleteSub, toggleSub]);
 
   const connected = !!userEmail;
 
@@ -677,7 +683,8 @@ export default function HomeScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: c.bg, paddingTop: insets.top }}>
       {/* Header */}
-      <View style={[s.header, { borderBottomColor: c.border }]}>
+      <View style={{ borderBottomWidth: 1, borderBottomColor: c.border }}>
+      <View style={s.header}>
         <View style={s.headerLeft}>
           <Image source={dark ? logoDark : logoLight} style={s.logo} resizeMode="contain" accessible={false} />
           <Text accessibilityRole="header" maxFontSizeMultiplier={1.3} style={[s.brand, { color: c.accent }]}>DoomName</Text>
@@ -707,6 +714,7 @@ export default function HomeScreen() {
             </TouchableOpacity>
           )}
         </View>
+      </View>
       </View>
 
       {/* Barre de recherche (vérification de domaine) */}
@@ -755,7 +763,7 @@ export default function HomeScreen() {
 
       {/* Corps : suggestions (focus) OU liste / bouton connexion */}
       {searchFocused ? (
-        <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 16, paddingBottom: 16 + insets.bottom }} keyboardShouldPersistTaps="handled">
+        <ScrollView style={{ flex: 1 }} contentContainerStyle={[homeWidth, { padding: 16, paddingBottom: 16 + insets.bottom }]} keyboardShouldPersistTaps="handled">
           {subscribeMsg ? (
             <View style={[s.feedbackBox, {
               backgroundColor: subscribeMsg.startsWith('✅') ? c.successDim : c.dangerDim,
@@ -798,7 +806,7 @@ export default function HomeScreen() {
         <View style={{ flex: 1 }}>
           {/* Résultat de vérification */}
           {(result || subscribeMsg || error) && (
-            <View style={{ paddingHorizontal: 16, paddingTop: 12 }}>
+            <View style={[homeWidth, { paddingHorizontal: 16, paddingTop: 12 }]}>
               {error ? (
                 <View style={[s.feedbackBox, { backgroundColor: c.dangerDim, borderColor: c.dangerBorder }]}>
                   <Text style={[s.feedbackText, { color: c.danger }]}>{error}</Text>
@@ -885,12 +893,17 @@ export default function HomeScreen() {
                 <View style={{ flex: 1 }}>
                   <Animated.View style={[{ flex: 1 }, listFadeStyle]}>
                     <FlatList
+                      // numColumns ne peut pas changer à chaud (rotation, Split View) :
+                      // la clé force un remontage de la liste.
+                      key={`cols-${columns}`}
+                      numColumns={columns}
+                      columnWrapperStyle={columns > 1 ? s.listRow : undefined}
                       ref={listRef}
                       style={{ flex: 1 }}
                       data={visibleSubs}
                       keyExtractor={keyExtractor}
                       renderItem={renderItem}
-                      contentContainerStyle={{ padding: 16, paddingBottom: 16 + insets.bottom, gap: 10, flexGrow: 1 }}
+                      contentContainerStyle={[homeWidth, { padding: SCREEN_PADDING, paddingBottom: SCREEN_PADDING + insets.bottom, gap: LIST_GAP, flexGrow: 1 }]}
                       keyboardShouldPersistTaps="handled"
                       onEndReached={loadMore}
                       onEndReachedThreshold={0.5}
@@ -930,7 +943,7 @@ export default function HomeScreen() {
       )}
 
       {/* Modale : email pour abonnement */}
-      <Modal visible={showEmailModal} transparent animationType="fade" onRequestClose={closeEmailModal}>
+      <Modal visible={showEmailModal} transparent animationType="fade" onRequestClose={closeEmailModal} supportedOrientations={MODAL_ORIENTATIONS}>
         <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView style={s.modalOverlay} contentContainerStyle={s.modalScroll} keyboardShouldPersistTaps="handled">
           <View onAccessibilityEscape={closeEmailModal} style={[s.modalBox, { backgroundColor: c.surface, borderColor: c.border }]}>
@@ -957,7 +970,7 @@ export default function HomeScreen() {
       </Modal>
 
       {/* Modale : connexion magic link */}
-      <Modal visible={loginOpen} transparent animationType="fade" onRequestClose={closeLogin}>
+      <Modal visible={loginOpen} transparent animationType="fade" onRequestClose={closeLogin} supportedOrientations={MODAL_ORIENTATIONS}>
         <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView style={s.modalOverlay} contentContainerStyle={s.modalScroll} keyboardShouldPersistTaps="handled">
           <View onAccessibilityEscape={closeLogin} style={[s.modalBox, { backgroundColor: c.surface, borderColor: c.border }]}>
@@ -1053,15 +1066,16 @@ export default function HomeScreen() {
 
 const s = StyleSheet.create({
   header: {
+    ...homeWidth,
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-    paddingHorizontal: 16, paddingVertical: 10, borderBottomWidth: 1,
+    paddingHorizontal: 16, paddingVertical: 10,
   },
   headerLeft: { flexDirection: 'row', alignItems: 'center', gap: 9 },
   logo: { width: 34, height: 34 },
   brand: { fontFamily: 'AmazDoom', fontSize: 27, letterSpacing: 0.3 },
   headerRight: { flexDirection: 'row', alignItems: 'center', gap: 18 },
 
-  searchRow: { flexDirection: 'row', gap: 8, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 4 },
+  searchRow: { ...homeWidth, flexDirection: 'row', gap: 8, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 4 },
   inputWrap: { flex: 1, flexDirection: 'row', alignItems: 'center', minHeight: 48, borderRadius: Radius.md, borderWidth: 1.5 },
   // Variante pour les parents en colonne (modales, recherche liste) :
   // sans flex, le champ garde bien sa hauteur.
@@ -1084,7 +1098,7 @@ const s = StyleSheet.create({
   watchBtnText: { flexShrink: 1, fontWeight: '600', fontSize: 14 },
 
   // Hauteur identique pour les blocs filtre et recherche (aucun saut de layout).
-  subBar: { minHeight: 66, justifyContent: 'center', paddingHorizontal: 16, paddingVertical: 6 },
+  subBar: { ...homeWidth, minHeight: 66, justifyContent: 'center', paddingHorizontal: 16, paddingVertical: 6 },
   filterRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   filterBtn: { borderWidth: 1, borderRadius: 20, paddingVertical: 6, paddingHorizontal: 14 },
   filterBtnText: { fontSize: 12, fontWeight: '500' },
@@ -1097,6 +1111,7 @@ const s = StyleSheet.create({
   availBadge: { borderWidth: 1, borderRadius: 10, paddingHorizontal: 8, paddingVertical: 1 },
   availBadgeText: { fontSize: 10, fontWeight: '600' },
 
+  listRow: { gap: LIST_GAP },
   rowWrap: { borderRadius: Radius.lg, overflow: 'hidden' },
   actionLayer: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 22, borderRadius: Radius.lg },
   actionText: { fontSize: 14, fontWeight: '700' },
@@ -1114,7 +1129,7 @@ const s = StyleSheet.create({
   modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)' },
   // Défile si le contenu dépasse l'écran (texte agrandi par le système).
   modalScroll: { flexGrow: 1, justifyContent: 'center', alignItems: 'center', padding: 24 },
-  modalBox: { width: '100%', borderRadius: 14, padding: 24, borderWidth: 1 },
+  modalBox: { ...modalWidth, borderRadius: 14, padding: 24, borderWidth: 1 },
   modalTitle: { fontSize: 18, fontWeight: '600', marginBottom: 6 },
   modalSub: { fontSize: 13, marginBottom: 16, lineHeight: 18 },
 });

@@ -1,6 +1,7 @@
 import { ScrollView, View, Text, StyleSheet } from 'react-native';
 import { useColors, type ColorSchemeColors } from '../constants/theme';
 import { useTheme } from '../lib/theme';
+import { textWidth } from '../constants/layout';
 
 export default function CGVScreen() {
   const { dark } = useTheme();
@@ -110,7 +111,7 @@ function Row({ label, val, dark }: { label: string; val: string; dark: boolean }
 
 const styles = (c: ColorSchemeColors) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: c.bg },
-  container: { padding: 16, paddingTop: 32, paddingBottom: 48 },
+  container: { ...textWidth, padding: 16, paddingTop: 32, paddingBottom: 48 },
   title: { fontSize: 22, fontWeight: '700', color: c.text, marginBottom: 6 },
   subtitle: { fontSize: 12, color: c.textDim, marginBottom: 24 },
   card: {

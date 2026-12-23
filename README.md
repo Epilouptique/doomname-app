@@ -16,6 +16,7 @@ est prêt côté code et en cours de soumission au dépôt F-Droid ; voir
 - **Connexion par magic link** (pas de mot de passe) — le lien reçu par e-mail ouvre automatiquement l'application via deep link (`doomname://`)
 - **Paramètres** : préférences d'alertes (e-mail / période de grâce), accès à la documentation API, CGU/CGV, suppression de compte (RGPD)
 - Thème clair/sombre automatique selon le système
+- **iPhone, iPad et Mac Apple Silicon** : liste en deux colonnes sur grand écran, rotation et Split View sur iPad (voir [iPad et Mac](#ipad-et-mac))
 
 ## Accessibilité
 
@@ -48,8 +49,27 @@ app/
 └── _layout.tsx    — Navigation (Tabs), splash screen, polices
 
 constants/
-└── theme.ts       — Tokens de design (couleurs, rayons) pour les modes clair/sombre
+├── theme.ts       — Tokens de design (couleurs, rayons) pour les modes clair/sombre
+└── layout.ts      — Largeurs et colonnes sur grand écran (iPad, Mac, tablettes)
 ```
+
+## iPad et Mac
+
+- `app.config.js` : `ios.supportsTablet` déclare l'iPad avec ses quatre orientations. L'iPhone reste en portrait.
+- `constants/layout.ts` décide selon la largeur de la fenêtre, pas selon l'appareil : deux colonnes à partir de 700 points, une seule en dessous (iPhone, Split View étroit).
+- **iPad** : nécessite un nouveau build (une mise à jour EAS Update ne suffit pas). Une fois l'iPad publié, Apple refuse qu'une version suivante le retire.
+- **Mac Apple Silicon (M1 et suivants)** : aucun build à part, l'App Store y propose l'app iPad si la case est active dans App Store Connect > Tarifs et disponibilité. Les Mac Intel ne sont pas pris en charge.
+- `assets/icon-ios.png` : icône iOS 1024 x 1024, opaque et sans coins arrondis (iOS applique son masque).
+
+### Captures iPad
+
+`docs/app-store/doomname-ipad-0X-*.png` (FR) et `doomname-ipad-en-0X-*.png` (EN), 2064 x 2752, à déposer dans l'emplacement « iPad 13 pouces », obligatoire dès que l'app prend en charge l'iPad. Les écrans montrés sont un rendu web du code de l'app avec des domaines fictifs. Pas de 04 (API) en anglais : cet écran n'est pas encore traduit.
+
+### Avant de soumettre
+
+1. Lancer le build iOS de production et l'essayer sur un iPad via TestFlight : rotation, Split View, connexion, glissement sur une alerte.
+2. Déposer les captures iPad.
+3. Laisser exclues la Chine, la Russie et la Biélorussie.
 
 ## API
 
