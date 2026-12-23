@@ -1,0 +1,25 @@
+Le nom de domaine que vous voulez est déjà pris ? DoomName le surveille et vous prévient dès qu'il se libère, par notification et par e-mail.
+
+🔍 VÉRIFICATION INSTANTANÉE
+Entrez un nom de domaine : sa disponibilité est vérifiée en direct auprès du registre (WHOIS). Les extensions courantes (.com, .io, .net…) sont proposées pendant la saisie.
+
+🔔 ALERTES AUTOMATIQUES
+Ajoutez un domaine enregistré à votre liste en un geste. DoomName le vérifie toutes les heures et confirme sa libération avant de vous alerter, pour éviter les fausses alertes.
+
+📋 GESTION SIMPLE
+• Alerte aussi quand un domaine entre en période de grâce ou de rédemption (option désactivable)
+• Filtres, recherche, pause et suppression en un geste
+• Connexion sans mot de passe : lien reçu par e-mail, Google ou GitHub
+• Thème clair ou sombre, interface en français et en anglais
+
+⚙️ API PUBLIQUE GRATUITE
+Développeurs, intégrez la vérification de domaines à vos projets avec l'API REST (100 requêtes par jour).
+
+✓ Gratuit, sans abonnement ni publicité
+✓ Jusqu'à 50 surveillances actives
+✓ Aucune revente de données
+✓ Open source : code disponible sur GitHub
+
+Pour les développeurs, entrepreneurs, agences web et tous ceux qui attendent qu'un domaine expiré redevienne disponible.
+
+DoomName est développé par Hugo Vial-Jaime, webmaster indépendant (Agence Dahu-Concept, Gap, France).
