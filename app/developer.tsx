@@ -4,6 +4,7 @@ import {
   StyleSheet, ActivityIndicator, ScrollView, Linking
 } from 'react-native';
 import { useColors, Radius } from '../constants/theme';
+import { textWidth } from '../constants/layout';
 import { useTheme } from '../lib/theme';
 
 const API_BASE = 'https://domainwatch-production-1943.up.railway.app';
@@ -108,7 +109,7 @@ export default function DeveloperScreen() {
 }
 
 const s = StyleSheet.create({
-  container: { padding: 16, paddingTop: 24, gap: 12 },
+  container: { ...textWidth, padding: 16, paddingTop: 24, gap: 12 },
   subtitle: { fontSize: 14, marginBottom: 8, lineHeight: 20 },
   section: {
     borderRadius: Radius.lg, padding: 16,

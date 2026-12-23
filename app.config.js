@@ -15,7 +15,7 @@ module.exports = () => {
   expo: {
     name: 'DoomName',
     slug: 'doomname',
-    version: '1.1.1',
+    version: '1.2.0',
     orientation: 'portrait',
     icon: './assets/doomname-logo-light-512.png',
     scheme: 'doomname',
@@ -28,7 +28,14 @@ module.exports = () => {
       fallbackToCacheTimeout: 0,
     },
     ios: {
-      supportsTablet: false,
+      // iPad, et Mac Apple Silicon (l'App Store y propose l'app iPad telle quelle).
+      // Expo déclare alors les 4 orientations pour l'iPad seulement (exigées par
+      // le multitâche, sinon rejet ITMS-90474) ; l'iPhone reste en portrait.
+      // Attention : Apple interdit de retirer l'iPad dans une version ultérieure.
+      supportsTablet: true,
+      requireFullScreen: false,
+      // 1024 x 1024 opaque, sans coins arrondis : iOS applique son propre masque.
+      icon: './assets/icon-ios.png',
       bundleIdentifier: 'fr.dahuconcept.doomname',
       usesAppleSignIn: true,
       infoPlist: {
