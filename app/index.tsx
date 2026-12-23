@@ -22,6 +22,7 @@ import { useTheme } from '../lib/theme';
 import { useLang } from '../lib/lang';
 import { syncPushToken, unregisterPushToken } from '../lib/notifications';
 import { apiFetch } from '../lib/api';
+import { useAnnounce } from '../lib/a11y';
 import { GoogleSignin, statusCodes } from '@react-native-google-signin/google-signin';
 import * as WebBrowser from 'expo-web-browser';
 import * as AppleAuthentication from 'expo-apple-authentication';
@@ -35,6 +36,10 @@ const PAGE_SIZE = 20;
 
 const logoDark = require('../assets/doomname-logo-dark.png');
 const logoLight = require('../assets/doomname-logo-light.png');
+
+// Cible tactile ≥ 48 dp de haut autour des petites icônes ; ±9 en largeur, soit
+// la moitié de l'écart entre les icônes de l'en-tête, pour éviter tout chevauchement.
+const HIT = { top: 15, bottom: 15, left: 9, right: 9 };
 
 const keyExtractor = (item: any) => String(item.id);
 
@@ -111,18 +116,37 @@ const AlertRow = memo(function AlertRow({ item, c, hl, width, onDelete, onToggle
   return (
     <View style={[s.rowWrap, { width }]} onLayout={e => { rowW.value = e.nativeEvent.layout.width; }}>
       {/* Fond action SUPPRIMER (gauche) */}
-      <Animated.View style={[StyleSheet.absoluteFill, s.actionLayer, { backgroundColor: c.danger, justifyContent: 'flex-start' }, deleteStyle]}>
-        <Ionicons name="trash-outline" size={22} color="#fff" />
-        <Animated.Text style={[s.actionText, deleteTextStyle]}>{t('swipe.delete')}</Animated.Text>
+      <Animated.View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={[StyleSheet.absoluteFill, s.actionLayer, { backgroundColor: c.danger, justifyContent: 'flex-start' }, deleteStyle]}>
+        <Ionicons name="trash-outline" size={22} color={c.onFill} />
+        <Animated.Text style={[s.actionText, { color: c.onFill }, deleteTextStyle]}>{t('swipe.delete')}</Animated.Text>
       </Animated.View>
       {/* Fond action ACTIVER/DÉSACTIVER (droite) */}
-      <Animated.View style={[StyleSheet.absoluteFill, s.actionLayer, { backgroundColor: c.accent, justifyContent: 'flex-end' }, toggleStyle]}>
-        <Animated.Text style={[s.actionText, toggleTextStyle]}>{item.active ? t('swipe.disable') : t('swipe.enable')}</Animated.Text>
-        <Ionicons name={item.active ? 'pause-outline' : 'play-outline'} size={22} color="#fff" />
+      <Animated.View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={[StyleSheet.absoluteFill, s.actionLayer, { backgroundColor: c.accent, justifyContent: 'flex-end' }, toggleStyle]}>
+        <Animated.Text style={[s.actionText, { color: c.onFill }, toggleTextStyle]}>{item.active ? t('swipe.disable') : t('swipe.enable')}</Animated.Text>
+        <Ionicons name={item.active ? 'pause-outline' : 'play-outline'} size={22} color={c.onFill} />
       </Animated.View>
 
       <GestureDetector gesture={pan}>
-        <Animated.View style={[s.card, { backgroundColor: bg, borderColor: bd }, cardStyle]}>
+        {/* Le swipe est inaccessible à VoiceOver / Contrôle vocal : les mêmes
+            actions sont exposées en actions personnalisées. */}
+        <Animated.View
+          accessible
+          accessibilityLabel={[
+            item.domain,
+            isAvailable ? t('home.available') : null,
+            t(item.active ? 'a11y.alert_on' : 'a11y.alert_off'),
+            new Date(item.created_at).toLocaleDateString(),
+          ].filter(Boolean).join(', ')}
+          accessibilityActions={[
+            { name: 'toggle', label: t(item.active ? 'swipe.disable' : 'swipe.enable') },
+            { name: 'remove', label: t('swipe.delete') },
+          ]}
+          onAccessibilityAction={e => {
+            if (e.nativeEvent.actionName === 'toggle') onToggle(item.id, item.active);
+            else if (e.nativeEvent.actionName === 'remove') onDelete(item.id, item.domain);
+          }}
+          style={[s.card, { backgroundColor: bg, borderColor: bd }, cardStyle]}
+        >
           <View style={{ flex: 1 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
               <Text style={[s.domain, { color: c.text }]}>{item.domain}</Text>
@@ -134,7 +158,11 @@ const AlertRow = memo(function AlertRow({ item, c, hl, width, onDelete, onToggle
             </View>
             <Text style={[s.date, { color: c.textDim }]}>{new Date(item.created_at).toLocaleDateString()}</Text>
           </View>
-          <View style={[s.statusDot, { backgroundColor: item.active ? c.success : c.textDim }]} />
+          {/* Forme différente selon l'état : l'information ne repose pas que sur la couleur. */}
+          <Ionicons
+            name={item.active ? 'checkmark-circle' : 'pause-circle-outline'}
+            size={18} color={item.active ? c.success : c.textDim} style={{ marginLeft: 12 }}
+          />
         </Animated.View>
       </GestureDetector>
     </View>
@@ -640,6 +668,15 @@ export default function HomeScreen() {
 
   const connected = !!userEmail;
 
+  const closeEmailModal = () => setShowEmailModal(false);
+  const closeLogin = () => { setLoginOpen(false); setLoginError(''); };
+
+  // Retours visuels lus aussi par VoiceOver / TalkBack.
+  useAnnounce(result ? `${result.domain ?? domain}, ${t(result.available ? 'home.available' : 'home.registered')}` : null);
+  useAnnounce(subscribeMsg);
+  useAnnounce(error);
+  useAnnounce(loginError);
+
   const filters: Array<typeof filter> = ['active', 'inactive', 'available', 'all'];
   const filterLabel = (f: string) => t(`filters.${f}`);
 
@@ -649,30 +686,30 @@ export default function HomeScreen() {
       <View style={{ borderBottomWidth: 1, borderBottomColor: c.border }}>
       <View style={s.header}>
         <View style={s.headerLeft}>
-          <Image source={dark ? logoDark : logoLight} style={s.logo} resizeMode="contain" />
-          <Text style={[s.brand, { color: c.accent }]}>DoomName</Text>
+          <Image source={dark ? logoDark : logoLight} style={s.logo} resizeMode="contain" accessible={false} />
+          <Text accessibilityRole="header" maxFontSizeMultiplier={1.3} style={[s.brand, { color: c.accent }]}>DoomName</Text>
         </View>
         <View style={s.headerRight}>
           {connected && (
             <>
-              <TouchableOpacity onPress={toggleListSearch} hitSlop={8}>
-                <Ionicons name="search-outline" size={23} color={listSearchOpen ? c.accent : c.textMuted} />
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel={t('a11y.search_alerts')} accessibilityState={{ expanded: listSearchOpen }} onPress={toggleListSearch} hitSlop={HIT}>
+                <Ionicons name={listSearchOpen ? 'search' : 'search-outline'} size={23} color={listSearchOpen ? c.accent : c.textMuted} />
               </TouchableOpacity>
-              <TouchableOpacity onPress={toggleFilter} hitSlop={8}>
-                <Ionicons name="funnel-outline" size={22} color={filterOpen ? c.accent : c.textMuted} />
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel={t('a11y.filter_alerts')} accessibilityState={{ expanded: filterOpen }} onPress={toggleFilter} hitSlop={HIT}>
+                <Ionicons name={filterOpen ? 'funnel' : 'funnel-outline'} size={22} color={filterOpen ? c.accent : c.textMuted} />
               </TouchableOpacity>
             </>
           )}
           {/* Paramètres visible même déconnecté. */}
-          <TouchableOpacity onPress={() => router.push('/settings')} hitSlop={8}>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel={t('a11y.settings')} onPress={() => router.push('/settings')} hitSlop={HIT}>
             <Ionicons name="settings-outline" size={23} color={c.textMuted} />
           </TouchableOpacity>
           {connected ? (
-            <TouchableOpacity onPress={logout} hitSlop={8}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel={t('a11y.logout')} onPress={logout} hitSlop={HIT}>
               <Ionicons name="log-out-outline" size={24} color={c.textMuted} />
             </TouchableOpacity>
           ) : (
-            <TouchableOpacity onPress={() => { setLoginOpen(true); setLoginStep('email'); }} hitSlop={8}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel={t('a11y.login')} onPress={() => { setLoginOpen(true); setLoginStep('email'); }} hitSlop={HIT}>
               <Ionicons name="log-in-outline" size={24} color={c.textMuted} />
             </TouchableOpacity>
           )}
@@ -685,6 +722,7 @@ export default function HomeScreen() {
         <View style={[s.inputWrap, { backgroundColor: c.surface2, borderColor: searchFocused ? c.accent : c.inputBorder }]}>
           <TextInput
             ref={inputRef}
+            accessibilityLabel={t('a11y.domain_field')}
             style={[s.inputInner, { color: c.text }]}
             placeholder={t('home.search_placeholder')}
             placeholderTextColor={c.textDim}
@@ -697,7 +735,7 @@ export default function HomeScreen() {
             onSubmitEditing={() => connected ? addDirect(domain, 'main') : checkDomain()}
           />
           {domain.length > 0 && (
-            <TouchableOpacity onPress={() => { setDomain(''); setResult(null); setSubscribeMsg(''); }} style={{ paddingHorizontal: 8 }} hitSlop={8}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel={t('a11y.clear')} onPress={() => { setDomain(''); setResult(null); setSubscribeMsg(''); }} style={{ paddingHorizontal: 8 }} hitSlop={HIT}>
               <Ionicons name="close" size={18} color={c.textDim} />
             </TouchableOpacity>
           )}
@@ -710,10 +748,14 @@ export default function HomeScreen() {
               style={[s.actionBtn, { backgroundColor: mainDone ? c.success : c.accent }]}
               onPress={() => connected ? addDirect(domain, 'main') : checkDomain()}
               disabled={checking || subscribing || mainSubbed}
+              accessibilityRole="button"
+              accessibilityLabel={t(connected ? 'a11y.add' : 'a11y.check')}
+              accessibilityValue={mainDone ? { text: t('home.already_watched') } : undefined}
+              accessibilityState={{ disabled: checking || subscribing || mainSubbed, busy: checking || subscribing }}
             >
               {(checking || subscribing)
-                ? <ActivityIndicator color="#fff" size="small" />
-                : <Ionicons name={mainDone ? 'checkmark' : (connected ? 'add' : 'search')} size={connected ? 26 : 20} color="#fff" />}
+                ? <ActivityIndicator color={c.onFill} size="small" />
+                : <Ionicons name={mainDone ? 'checkmark' : (connected ? 'add' : 'search')} size={connected ? 26 : 20} color={c.onFill} />}
             </TouchableOpacity>
           );
         })()}
@@ -738,10 +780,14 @@ export default function HomeScreen() {
                 <TouchableOpacity
                   key={d}
                   disabled={subbed}
+                  accessibilityRole="button"
+                  accessibilityLabel={d}
+                  accessibilityHint={subbed ? undefined : t(connected ? 'a11y.chip_add_hint' : 'a11y.chip_check_hint')}
+                  accessibilityValue={done ? { text: t('home.already_watched') } : undefined}
+                  accessibilityState={{ disabled: subbed }}
                   style={[s.suggestionChip, {
                     backgroundColor: done ? c.successDim : c.surface2,
                     borderColor: done ? c.successBorder : c.borderMd,
-                    opacity: subbed ? 0.75 : 1,
                   }]}
                   onPress={() => { connected ? addDirect(d, d) : (setDomain(d), checkDomain(d)); }}
                 >
@@ -749,7 +795,7 @@ export default function HomeScreen() {
                     {d}
                   </Text>
                   <View style={[s.suggestionPlus, { backgroundColor: done ? c.success : c.accent }]}>
-                    {done ? <Ionicons name="checkmark" size={12} color="#fff" /> : <Text style={s.suggestionPlusText}>+</Text>}
+                    <Ionicons name={done ? 'checkmark' : 'add'} size={13} color={c.onFill} />
                   </View>
                 </TouchableOpacity>
               );
@@ -778,6 +824,7 @@ export default function HomeScreen() {
                   </View>
                   {result.available && !subscribeMsg.startsWith('✅') && !subscribing && (
                     <TouchableOpacity
+                      accessibilityRole="button"
                       style={[s.watchBtn, { borderColor: c.accent }]}
                       onPress={() => { userEmail ? subscribe(domain.trim().toLowerCase(), userEmail) : setShowEmailModal(true); }}
                     >
@@ -809,10 +856,12 @@ export default function HomeScreen() {
                       <TouchableOpacity
                         key={f}
                         onPress={() => changeFilter(f)}
+                        accessibilityRole="button"
+                        accessibilityState={{ selected: uiFilter === f }}
                         hitSlop={{ top: 10, bottom: 10, left: 6, right: 6 }}
                         style={[s.filterBtn, { borderColor: uiFilter === f ? c.accent : c.borderMd, backgroundColor: uiFilter === f ? c.accentDim : 'transparent' }]}
                       >
-                        <Text style={[s.filterBtnText, { color: uiFilter === f ? c.accent : c.textMuted }]}>{filterLabel(f)}</Text>
+                        <Text style={[s.filterBtnText, { color: uiFilter === f ? c.accent : c.textMuted }, uiFilter === f && s.filterBtnTextOn]}>{filterLabel(f)}</Text>
                       </TouchableOpacity>
                     ))}
                   </View>
@@ -823,13 +872,14 @@ export default function HomeScreen() {
                   <View style={[s.inputWrapFull, { backgroundColor: c.surface2, borderColor: c.inputBorder }]}>
                     <TextInput
                       style={[s.inputInner, { color: c.text }]}
+                      accessibilityLabel={t('a11y.search_alerts')}
                       placeholder={t('home.list_search_placeholder')}
                       placeholderTextColor={c.textDim}
                       value={listSearch} onChangeText={(txt) => { setVisibleCount(PAGE_SIZE); setListSearch(txt); }}
                       autoCapitalize="none" autoCorrect={false} autoFocus
                     />
                     {listSearch.length > 0 && (
-                      <TouchableOpacity onPress={() => setListSearch('')} style={{ paddingHorizontal: 10 }} hitSlop={8}>
+                      <TouchableOpacity accessibilityRole="button" accessibilityLabel={t('a11y.clear')} onPress={() => setListSearch('')} style={{ paddingHorizontal: 10 }} hitSlop={HIT}>
                         <Ionicons name="close" size={18} color={c.textDim} />
                       </TouchableOpacity>
                     )}
@@ -838,7 +888,7 @@ export default function HomeScreen() {
               )}
 
               {loading && filteredSubs.length === 0 ? (
-                <ActivityIndicator color={c.accent} style={{ marginTop: 40 }} />
+                <ActivityIndicator accessibilityLabel={t('a11y.loading')} color={c.accent} style={{ marginTop: 40 }} />
               ) : (
                 <View style={{ flex: 1 }}>
                   <Animated.View style={[{ flex: 1 }, listFadeStyle]}>
@@ -857,7 +907,8 @@ export default function HomeScreen() {
                       keyboardShouldPersistTaps="handled"
                       onEndReached={loadMore}
                       onEndReachedThreshold={0.5}
-                      removeClippedSubviews
+                      // iOS : les lignes détachées échapperaient à VoiceOver.
+                      removeClippedSubviews={Platform.OS === 'android'}
                       initialNumToRender={10}
                       maxToRenderPerBatch={10}
                       windowSize={7}
@@ -883,8 +934,8 @@ export default function HomeScreen() {
               <Text style={[s.hint, { color: c.textMuted, textAlign: 'center', marginBottom: 16 }]}>
                 {t('home.login_hint')}
               </Text>
-              <TouchableOpacity style={[s.loginBtn, { backgroundColor: c.accent }]} onPress={() => { setLoginOpen(true); setLoginStep('email'); }}>
-                <Text style={s.loginBtnText}>{t('home.login_cta')}</Text>
+              <TouchableOpacity accessibilityRole="button" style={[s.loginBtn, { backgroundColor: c.accent }]} onPress={() => { setLoginOpen(true); setLoginStep('email'); }}>
+                <Text style={[s.loginBtnText, { color: c.onFill }]}>{t('home.login_cta')}</Text>
               </TouchableOpacity>
             </View>
           )}
@@ -892,40 +943,40 @@ export default function HomeScreen() {
       )}
 
       {/* Modale : email pour abonnement */}
-      <Modal visible={showEmailModal} transparent animationType="fade" supportedOrientations={MODAL_ORIENTATIONS}>
+      <Modal visible={showEmailModal} transparent animationType="fade" onRequestClose={closeEmailModal} supportedOrientations={MODAL_ORIENTATIONS}>
         <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <View style={s.modalOverlay}>
-          <View style={[s.modalBox, { backgroundColor: c.surface, borderColor: c.border }]}>
-            <Text style={[s.modalTitle, { color: c.text }]}>{t('emailModal.title')}</Text>
+        <ScrollView style={s.modalOverlay} contentContainerStyle={s.modalScroll} keyboardShouldPersistTaps="handled">
+          <View onAccessibilityEscape={closeEmailModal} style={[s.modalBox, { backgroundColor: c.surface, borderColor: c.border }]}>
+            <Text accessibilityRole="header" style={[s.modalTitle, { color: c.text }]}>{t('emailModal.title')}</Text>
             <Text style={[s.modalSub, { color: c.textMuted }]}>{t('emailModal.subtitle')}</Text>
             <View style={[s.inputWrapFull, { backgroundColor: c.surface2, borderColor: c.inputBorder, marginBottom: 12 }]}>
               <TextInput
                 style={[s.inputInner, { color: c.text }]}
-                placeholder={t('common.email_placeholder')} placeholderTextColor={c.textDim}
+                accessibilityLabel={t('a11y.email_field')} placeholder={t('common.email_placeholder')} placeholderTextColor={c.textDim}
                 value={emailInput} onChangeText={setEmailInput}
                 autoCapitalize="none" keyboardType="email-address"
                 textContentType="emailAddress" autoComplete="email"
               />
             </View>
-            <TouchableOpacity style={[s.loginBtn, { backgroundColor: c.accent }]} onPress={confirmEmail}>
-              <Text style={s.loginBtnText}>{t('emailModal.activate')}</Text>
+            <TouchableOpacity accessibilityRole="button" style={[s.loginBtn, { backgroundColor: c.accent }]} onPress={confirmEmail}>
+              <Text style={[s.loginBtnText, { color: c.onFill }]}>{t('emailModal.activate')}</Text>
             </TouchableOpacity>
-            <TouchableOpacity onPress={() => setShowEmailModal(false)} style={{ marginTop: 12 }}>
+            <TouchableOpacity accessibilityRole="button" onPress={closeEmailModal} style={{ marginTop: 12 }}>
               <Text style={{ color: c.textMuted, textAlign: 'center' }}>{t('common.cancel')}</Text>
             </TouchableOpacity>
           </View>
-        </View>
+        </ScrollView>
         </KeyboardAvoidingView>
       </Modal>
 
       {/* Modale : connexion magic link */}
-      <Modal visible={loginOpen} transparent animationType="fade" supportedOrientations={MODAL_ORIENTATIONS}>
+      <Modal visible={loginOpen} transparent animationType="fade" onRequestClose={closeLogin} supportedOrientations={MODAL_ORIENTATIONS}>
         <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <View style={s.modalOverlay}>
-          <View style={[s.modalBox, { backgroundColor: c.surface, borderColor: c.border }]}>
+        <ScrollView style={s.modalOverlay} contentContainerStyle={s.modalScroll} keyboardShouldPersistTaps="handled">
+          <View onAccessibilityEscape={closeLogin} style={[s.modalBox, { backgroundColor: c.surface, borderColor: c.border }]}>
             {loginStep === 'email' ? (
               <>
-                <Text style={[s.modalTitle, { color: c.text }]}>{t('login.title')}</Text>
+                <Text accessibilityRole="header" style={[s.modalTitle, { color: c.text }]}>{t('login.title')}</Text>
                 <Text style={[s.modalSub, { color: c.textMuted }]}>{t('login.subtitle')}</Text>
                 {appleAvailable ? (
                   // Composant natif Apple (specs visuelles imposées), placé en premier.
@@ -954,13 +1005,13 @@ export default function HomeScreen() {
                     iosClientId dans GoogleSignin.configure() ; enfin GOOGLE_CLIENT_ID_IOS
                     côté backend. Retirer alors la condition Platform.OS. */}
                 {GOOGLE_WEB_CLIENT_ID && Platform.OS !== 'ios' ? (
-                  <TouchableOpacity onPress={loginWithGoogle} disabled={loginLoading}
+                  <TouchableOpacity accessibilityRole="button" onPress={loginWithGoogle} disabled={loginLoading}
                     style={[s.oauthBtn, { borderColor: c.borderMd, backgroundColor: c.surface2 }]}>
                     <Ionicons name="logo-google" size={18} color="#DB4437" />
                     <Text style={[s.oauthBtnText, { color: c.text }]}>{t('login.continue_google')}</Text>
                   </TouchableOpacity>
                 ) : null}
-                <TouchableOpacity onPress={loginWithGitHub} disabled={loginLoading}
+                <TouchableOpacity accessibilityRole="button" onPress={loginWithGitHub} disabled={loginLoading}
                   style={[s.oauthBtn, { borderColor: c.borderMd, backgroundColor: c.surface2 }]}>
                   <Ionicons name="logo-github" size={18} color={c.text} />
                   <Text style={[s.oauthBtnText, { color: c.text }]}>{t('login.continue_github')}</Text>
@@ -973,40 +1024,40 @@ export default function HomeScreen() {
                 <View style={[s.inputWrapFull, { backgroundColor: c.surface2, borderColor: c.inputBorder, marginBottom: 12 }]}>
                   <TextInput
                     style={[s.inputInner, { color: c.text }]}
-                    placeholder={t('common.email_placeholder')} placeholderTextColor={c.textDim}
+                    accessibilityLabel={t('a11y.email_field')} placeholder={t('common.email_placeholder')} placeholderTextColor={c.textDim}
                     value={loginEmail} onChangeText={setLoginEmail}
                     autoCapitalize="none" keyboardType="email-address"
                     textContentType="emailAddress" autoComplete="email"
                   />
                 </View>
-                <TouchableOpacity style={[s.loginBtn, { backgroundColor: c.accent }]} onPress={requestMagicLink} disabled={loginLoading}>
-                  {loginLoading ? <ActivityIndicator color="#fff" /> : <Text style={s.loginBtnText}>{t('login.send_link')}</Text>}
+                <TouchableOpacity accessibilityRole="button" style={[s.loginBtn, { backgroundColor: c.accent }]} onPress={requestMagicLink} disabled={loginLoading}>
+                  {loginLoading ? <ActivityIndicator accessibilityLabel={t('a11y.loading')} color={c.onFill} /> : <Text style={[s.loginBtnText, { color: c.onFill }]}>{t('login.send_link')}</Text>}
                 </TouchableOpacity>
               </>
             ) : (
               <>
-                <Text style={[s.modalTitle, { color: c.text }]}>{t('login.sent_title')}</Text>
+                <Text accessibilityRole="header" style={[s.modalTitle, { color: c.text }]}>{t('login.sent_title')}</Text>
                 <Text style={[s.modalSub, { color: c.textMuted }]}>{t('login.sent_subtitle')}</Text>
                 <View style={[s.inputWrapFull, { backgroundColor: c.surface2, borderColor: c.inputBorder, marginBottom: 12 }]}>
                   <TextInput
                     style={[s.inputInner, { color: c.text }]}
-                    placeholder={t('login.token_placeholder')} placeholderTextColor={c.textDim}
+                    accessibilityLabel={t('login.token_placeholder')} placeholder={t('login.token_placeholder')} placeholderTextColor={c.textDim}
                     value={loginToken} onChangeText={setLoginToken}
                     autoCapitalize="none" autoCorrect={false}
                     textContentType="oneTimeCode"
                   />
                 </View>
-                <TouchableOpacity style={[s.loginBtn, { backgroundColor: c.accent }]} onPress={() => verifyToken()} disabled={loginLoading}>
-                  {loginLoading ? <ActivityIndicator color="#fff" /> : <Text style={s.loginBtnText}>{t('login.validate')}</Text>}
+                <TouchableOpacity accessibilityRole="button" style={[s.loginBtn, { backgroundColor: c.accent }]} onPress={() => verifyToken()} disabled={loginLoading}>
+                  {loginLoading ? <ActivityIndicator accessibilityLabel={t('a11y.loading')} color={c.onFill} /> : <Text style={[s.loginBtnText, { color: c.onFill }]}>{t('login.validate')}</Text>}
                 </TouchableOpacity>
               </>
             )}
             {loginError ? <Text style={{ color: c.danger, textAlign: 'center', marginTop: 10, fontSize: 13 }}>{loginError}</Text> : null}
-            <TouchableOpacity onPress={() => { setLoginOpen(false); setLoginError(''); }} style={{ marginTop: 12 }}>
+            <TouchableOpacity accessibilityRole="button" onPress={closeLogin} style={{ marginTop: 12 }}>
               <Text style={{ color: c.textMuted, textAlign: 'center' }}>{t('common.close')}</Text>
             </TouchableOpacity>
           </View>
-        </View>
+        </ScrollView>
         </KeyboardAvoidingView>
       </Modal>
     </View>
@@ -1025,19 +1076,18 @@ const s = StyleSheet.create({
   headerRight: { flexDirection: 'row', alignItems: 'center', gap: 18 },
 
   searchRow: { ...homeWidth, flexDirection: 'row', gap: 8, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 4 },
-  inputWrap: { flex: 1, flexDirection: 'row', alignItems: 'center', height: 48, borderRadius: Radius.md, borderWidth: 1.5 },
-  // Variante hauteur fixe pour les parents en colonne (modales, recherche liste) :
+  inputWrap: { flex: 1, flexDirection: 'row', alignItems: 'center', minHeight: 48, borderRadius: Radius.md, borderWidth: 1.5 },
+  // Variante pour les parents en colonne (modales, recherche liste) :
   // sans flex, le champ garde bien sa hauteur.
-  inputWrapFull: { width: '100%', flexDirection: 'row', alignItems: 'center', height: 48, borderRadius: Radius.md, borderWidth: 1.5 },
-  inputInner: { flex: 1, height: '100%', fontSize: 15, paddingHorizontal: 14 },
+  inputWrapFull: { width: '100%', flexDirection: 'row', alignItems: 'center', minHeight: 48, borderRadius: Radius.md, borderWidth: 1.5 },
+  inputInner: { flex: 1, minHeight: 45, fontSize: 15, paddingHorizontal: 14 },
   actionBtn: { width: 48, height: 48, borderRadius: Radius.md, justifyContent: 'center', alignItems: 'center' },
 
   hint: { fontSize: 13, marginBottom: 10 },
   suggestionsWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  suggestionChip: { flexDirection: 'row', alignItems: 'center', gap: 6, borderWidth: 1, borderRadius: 20, paddingVertical: 7, paddingLeft: 12, paddingRight: 6 },
-  suggestionText: { fontSize: 14 },
+  suggestionChip: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, borderWidth: 1, borderRadius: 22, paddingVertical: 7, paddingLeft: 14, paddingRight: 10 },
+  suggestionText: { flexShrink: 1, fontSize: 14 },
   suggestionPlus: { width: 18, height: 18, borderRadius: 9, justifyContent: 'center', alignItems: 'center' },
-  suggestionPlusText: { color: '#fff', fontSize: 13, fontWeight: '700', lineHeight: 15 },
 
   feedbackBox: { borderRadius: Radius.md, borderWidth: 1, padding: 12, marginBottom: 8 },
   feedbackText: { fontSize: 13 },
@@ -1045,37 +1095,40 @@ const s = StyleSheet.create({
   badge: { flexDirection: 'row', alignSelf: 'flex-start', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 20, borderWidth: 1 },
   badgeText: { fontWeight: '600', fontSize: 14 },
   watchBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', alignSelf: 'flex-start', borderWidth: 1.5, borderRadius: Radius.md, paddingVertical: 9, paddingHorizontal: 14 },
-  watchBtnText: { fontWeight: '600', fontSize: 14 },
+  watchBtnText: { flexShrink: 1, fontWeight: '600', fontSize: 14 },
 
   // Hauteur identique pour les blocs filtre et recherche (aucun saut de layout).
-  subBar: { ...homeWidth, height: 66, justifyContent: 'center', paddingHorizontal: 16 },
+  subBar: { ...homeWidth, minHeight: 66, justifyContent: 'center', paddingHorizontal: 16, paddingVertical: 6 },
   filterRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   filterBtn: { borderWidth: 1, borderRadius: 20, paddingVertical: 6, paddingHorizontal: 14 },
   filterBtnText: { fontSize: 12, fontWeight: '500' },
+  // Le filtre actif se distingue aussi sans la couleur.
+  filterBtnTextOn: { fontWeight: '700', textDecorationLine: 'underline' },
 
   card: { flexDirection: 'row', alignItems: 'center', padding: 16, borderRadius: Radius.lg, borderWidth: 1 },
-  domain: { fontSize: 15, fontWeight: '600' },
+  domain: { flexShrink: 1, fontSize: 15, fontWeight: '600' },
   date: { fontSize: 12, marginTop: 2 },
-  statusDot: { width: 9, height: 9, borderRadius: 5, marginLeft: 12 },
   availBadge: { borderWidth: 1, borderRadius: 10, paddingHorizontal: 8, paddingVertical: 1 },
   availBadgeText: { fontSize: 10, fontWeight: '600' },
 
   listRow: { gap: LIST_GAP },
   rowWrap: { borderRadius: Radius.lg, overflow: 'hidden' },
   actionLayer: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 22, borderRadius: Radius.lg },
-  actionText: { color: '#fff', fontSize: 14, fontWeight: '700' },
+  actionText: { fontSize: 14, fontWeight: '700' },
 
   empty: { textAlign: 'center', marginTop: 40, fontSize: 14 },
 
-  loginBtn: { height: 48, borderRadius: Radius.md, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 24 },
-  loginBtnText: { color: '#fff', fontWeight: '600', fontSize: 15 },
+  loginBtn: { minHeight: 48, paddingVertical: 8, borderRadius: Radius.md, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 24 },
+  loginBtnText: { textAlign: 'center', fontWeight: '600', fontSize: 15 },
   appleBtn: { width: '100%', height: 48, marginBottom: 10 },
-  oauthBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 9, height: 48, borderRadius: Radius.md, borderWidth: 1, marginBottom: 10 },
-  oauthBtnText: { fontWeight: '600', fontSize: 15 },
+  oauthBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 9, minHeight: 48, paddingVertical: 8, paddingHorizontal: 12, borderRadius: Radius.md, borderWidth: 1, marginBottom: 10 },
+  oauthBtnText: { flexShrink: 1, fontWeight: '600', fontSize: 15 },
   oauthSep: { flexDirection: 'row', alignItems: 'center', marginVertical: 6 },
   oauthSepLine: { flex: 1, height: 1 },
 
-  modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'center', alignItems: 'center', padding: 24 },
+  modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)' },
+  // Défile si le contenu dépasse l'écran (texte agrandi par le système).
+  modalScroll: { flexGrow: 1, justifyContent: 'center', alignItems: 'center', padding: 24 },
   modalBox: { ...modalWidth, borderRadius: 14, padding: 24, borderWidth: 1 },
   modalTitle: { fontSize: 18, fontWeight: '600', marginBottom: 6 },
   modalSub: { fontSize: 13, marginBottom: 16, lineHeight: 18 },

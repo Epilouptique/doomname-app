@@ -9,6 +9,7 @@ import * as Notifications from 'expo-notifications';
 import { useColors } from '../constants/theme';
 import { ThemeProvider, useTheme } from '../lib/theme';
 import { LanguageProvider, useLang } from '../lib/lang';
+import { useReduceMotion } from '../lib/a11y';
 import { registerForPushNotificationsAsync, syncPushToken } from '../lib/notifications';
 
 SplashScreen.preventAutoHideAsync();
@@ -27,6 +28,7 @@ function RootLayoutInner() {
   const { dark } = useTheme();
   const { t } = useLang();
   const c = useColors(dark);
+  const reduceMotion = useReduceMotion();
   const router = useRouter();
 
   const rootNavState = useRootNavigationState();
@@ -105,7 +107,7 @@ function RootLayoutInner() {
         screenOptions={{
           headerShown: false,
           contentStyle: { backgroundColor: c.bg },
-          animation: 'slide_from_right',
+          animation: reduceMotion ? 'fade' : 'slide_from_right',
           headerStyle: { backgroundColor: c.surface },
           headerTintColor: c.accent,
           headerTitleStyle: { color: c.text },

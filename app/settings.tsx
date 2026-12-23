@@ -12,6 +12,7 @@ import { useTheme } from '../lib/theme';
 import { useLang } from '../lib/lang';
 import { PAYPAL_URL, KOFI_URL } from '../constants/support';
 import { apiFetch } from '../lib/api';
+import { useAnnounce } from '../lib/a11y';
 
 const API_BASE = 'https://domainwatch-production-1943.up.railway.app';
 
@@ -120,13 +121,16 @@ export default function SettingsScreen() {
     }
   };
 
+  useAnnounce(deleteMsg);
+  useAnnounce(deleteErr);
+
   const inputStyle = [s.input, { backgroundColor: c.surface2, borderColor: c.inputBorder, borderWidth: 1.5, color: c.text }];
 
   return (
     <ScrollView style={{ flex: 1, backgroundColor: c.bg }} contentContainerStyle={s.container}>
 
       <View style={[s.section, { backgroundColor: c.surface, borderColor: c.border }]}>
-        <Text style={[s.sectionTitle, { color: c.accent }]}>{t('settings.section_alerts')}</Text>
+        <Text accessibilityRole="header" style={[s.sectionTitle, { color: c.accent }]}>{t('settings.section_alerts')}</Text>
         {userEmail ? (
           <>
             <View style={s.row}>
@@ -135,6 +139,8 @@ export default function SettingsScreen() {
                 <Text style={[s.rowDesc, { color: c.textDim }]}>{t('settings.email_alerts_desc')}</Text>
               </View>
               <Switch
+                accessibilityLabel={t('settings.email_alerts')}
+                accessibilityHint={t('settings.email_alerts_desc')}
                 value={emailAlertsEnabled}
                 onValueChange={v => { setEmailAlertsEnabled(v); updateSettings({ email_alerts_enabled: v }); }}
                 trackColor={{ false: c.borderMd, true: c.accent }}
@@ -148,6 +154,8 @@ export default function SettingsScreen() {
                 <Text style={[s.rowDesc, { color: c.textDim }]}>{t('settings.grace_desc')}</Text>
               </View>
               <Switch
+                accessibilityLabel={t('settings.grace')}
+                accessibilityHint={t('settings.grace_desc')}
                 value={graceAlertsEnabled}
                 onValueChange={v => { setGraceAlertsEnabled(v); updateSettings({ grace_alerts_enabled: v }); }}
                 trackColor={{ false: c.borderMd, true: c.accent }}
@@ -162,7 +170,7 @@ export default function SettingsScreen() {
       </View>
 
       <View style={[s.section, { backgroundColor: c.surface, borderColor: c.border }]}>
-        <Text style={[s.sectionTitle, { color: c.accent }]}>{t('settings.section_general')}</Text>
+        <Text accessibilityRole="header" style={[s.sectionTitle, { color: c.accent }]}>{t('settings.section_general')}</Text>
 
         <View style={s.row}>
           <View style={s.rowLeft}>
@@ -170,6 +178,7 @@ export default function SettingsScreen() {
             <Text style={[s.rowLabel, { color: c.text }]}>{t('settings.dark_mode')}</Text>
           </View>
           <Switch
+            accessibilityLabel={t('settings.dark_mode')}
             value={dark}
             onValueChange={setDark}
             trackColor={{ false: c.borderMd, true: c.accent }}
@@ -188,15 +197,19 @@ export default function SettingsScreen() {
               <TouchableOpacity
                 key={L}
                 onPress={() => setLang(L)}
+                hitSlop={8}
+                accessibilityRole="button"
+                accessibilityLabel={L === 'fr' ? 'Français' : 'English'}
+                accessibilityState={{ selected: lang === L }}
                 style={[s.langBtn, { borderColor: lang === L ? c.accent : c.borderMd, backgroundColor: lang === L ? c.accentDim : 'transparent' }]}
               >
-                <Text style={{ color: lang === L ? c.accent : c.textMuted, fontSize: 12, fontWeight: '600' }}>{L.toUpperCase()}</Text>
+                <Text style={{ color: lang === L ? c.accent : c.textMuted, fontSize: 12, fontWeight: lang === L ? '800' : '500', textDecorationLine: lang === L ? 'underline' : 'none' }}>{L.toUpperCase()}</Text>
               </TouchableOpacity>
             ))}
           </View>
         </View>
 
-        <TouchableOpacity style={[s.row, { borderTopColor: c.border, borderTopWidth: 1 }]} onPress={() => router.push('/developer')}>
+        <TouchableOpacity accessibilityRole="button" style={[s.row, { borderTopColor: c.border, borderTopWidth: 1 }]} onPress={() => router.push('/developer')}>
           <View style={s.rowLeft}>
             <Ionicons name="code-slash-outline" size={18} color={c.textMuted} />
             <Text style={[s.rowLabel, { color: c.text }]}>{t('settings.api_devs')}</Text>
@@ -204,7 +217,7 @@ export default function SettingsScreen() {
           <Ionicons name="chevron-forward" size={18} color={c.textDim} />
         </TouchableOpacity>
 
-        <TouchableOpacity style={[s.row, { borderTopColor: c.border, borderTopWidth: 1 }]} onPress={() => router.push('/cgv')}>
+        <TouchableOpacity accessibilityRole="button" style={[s.row, { borderTopColor: c.border, borderTopWidth: 1 }]} onPress={() => router.push('/cgv')}>
           <View style={s.rowLeft}>
             <Ionicons name="document-text-outline" size={18} color={c.textMuted} />
             <Text style={[s.rowLabel, { color: c.text }]}>{t('settings.cgv')}</Text>
@@ -212,7 +225,7 @@ export default function SettingsScreen() {
           <Ionicons name="chevron-forward" size={18} color={c.textDim} />
         </TouchableOpacity>
 
-        <TouchableOpacity style={[s.row, { borderTopColor: c.border, borderTopWidth: 1 }]} onPress={openFeedbackMail}>
+        <TouchableOpacity accessibilityRole="button" style={[s.row, { borderTopColor: c.border, borderTopWidth: 1 }]} onPress={openFeedbackMail}>
           <View style={s.rowLeft}>
             <Ionicons name="chatbubble-ellipses-outline" size={18} color={c.textMuted} />
             <Text style={[s.rowLabel, { color: c.text }]}>{t('settings.feedback')}</Text>
@@ -224,10 +237,10 @@ export default function SettingsScreen() {
       {/* Masqué sur iOS : guideline App Store 3.1.1 (pas de lien vers un paiement externe). */}
       {Platform.OS !== 'ios' && (
       <View style={[s.section, { backgroundColor: c.surface, borderColor: c.border }]}>
-        <Text style={[s.sectionTitle, { color: c.accent }]}>{t('settings.section_support')}</Text>
+        <Text accessibilityRole="header" style={[s.sectionTitle, { color: c.accent }]}>{t('settings.section_support')}</Text>
         <Text style={[s.info, { color: c.textMuted, marginBottom: 4 }]}>{t('settings.support_desc')}</Text>
 
-        <TouchableOpacity style={s.row} onPress={() => openExternal(PAYPAL_URL)}>
+        <TouchableOpacity accessibilityRole="button" style={s.row} onPress={() => openExternal(PAYPAL_URL)}>
           <View style={s.rowLeft}>
             <Ionicons name="heart-outline" size={18} color={c.textMuted} />
             <Text style={[s.rowLabel, { color: c.text }]}>{t('settings.support_paypal')}</Text>
@@ -237,6 +250,7 @@ export default function SettingsScreen() {
 
         <TouchableOpacity
           style={[s.row, { borderTopColor: c.border, borderTopWidth: 1, opacity: KOFI_URL ? 1 : 0.45 }]}
+          accessibilityRole="button"
           onPress={() => openExternal(KOFI_URL)}
           disabled={!KOFI_URL}
         >
@@ -252,25 +266,27 @@ export default function SettingsScreen() {
       )}
 
       <View style={[s.section, { backgroundColor: c.surface, borderColor: c.border }]}>
-        <Text style={[s.sectionTitle, { color: c.danger }]}>{t('settings.section_delete')}</Text>
+        <Text accessibilityRole="header" style={[s.sectionTitle, { color: c.danger }]}>{t('settings.section_delete')}</Text>
         <Text style={[s.info, { color: c.textMuted, marginBottom: 12 }]}>
           {t(sessionToken ? 'settings.delete_desc_auth' : 'settings.delete_desc')}
         </Text>
         {userEmail ? (
           <TextInput
-            style={[inputStyle, { opacity: 0.7 }]}
+            accessibilityLabel={t('a11y.email_field')}
+            style={[inputStyle, { color: c.textMuted }]}
             value={userEmail} editable={false} selectTextOnFocus={false}
           />
         ) : (
           <TextInput
+            accessibilityLabel={t('a11y.email_field')}
             style={inputStyle} placeholder={t('common.email_placeholder')}
             placeholderTextColor={c.textDim}
             value={deleteEmail} onChangeText={setDeleteEmail}
             autoCapitalize="none" keyboardType="email-address"
           />
         )}
-        <TouchableOpacity style={[s.button, { backgroundColor: c.danger }]} onPress={requestDeletion} disabled={deleting}>
-          {deleting ? <ActivityIndicator color="#fff" /> : <Text style={s.buttonText}>{t('settings.delete_btn')}</Text>}
+        <TouchableOpacity accessibilityRole="button" style={[s.button, { backgroundColor: c.danger }]} onPress={requestDeletion} disabled={deleting}>
+          {deleting ? <ActivityIndicator accessibilityLabel={t('a11y.loading')} color={c.onFill} /> : <Text style={[s.buttonText, { color: c.onFill }]}>{t('settings.delete_btn')}</Text>}
         </TouchableOpacity>
         {deleteMsg ? (
           <View style={[s.feedbackBox, { backgroundColor: c.successDim, borderColor: c.successBorder }]}>
@@ -286,7 +302,7 @@ export default function SettingsScreen() {
 
       <Text style={[s.footer, { color: c.textMuted }]}>
         {t('settings.made_by')}{' '}
-        <Text style={{ color: c.accent }} onPress={() => Linking.openURL('https://dahu-concept.fr')}>
+        <Text accessibilityRole="link" style={{ color: c.accent, textDecorationLine: 'underline' }} onPress={() => Linking.openURL('https://dahu-concept.fr')}>
           Dahu-Concept
         </Text>
       </Text>
@@ -306,22 +322,22 @@ const s = StyleSheet.create({
     textTransform: 'uppercase', letterSpacing: 0.8,
   },
   row: {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10,
     paddingVertical: 12,
   },
-  rowLeft: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  rowLabel: { fontSize: 14, fontWeight: '500' },
+  rowLeft: { flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 },
+  rowLabel: { flexShrink: 1, fontSize: 14, fontWeight: '500' },
   rowDesc: { fontSize: 11, marginTop: 2 },
   langBtn: { borderWidth: 1, borderRadius: 8, paddingVertical: 5, paddingHorizontal: 12 },
   input: {
-    height: 48, borderRadius: Radius.md, paddingHorizontal: 14, marginBottom: 10,
+    minHeight: 48, borderRadius: Radius.md, paddingHorizontal: 14, marginBottom: 10,
     fontSize: 15,
   },
   button: {
-    height: 48, borderRadius: Radius.md,
+    minHeight: 48, paddingVertical: 8, paddingHorizontal: 12, borderRadius: Radius.md,
     justifyContent: 'center', alignItems: 'center',
   },
-  buttonText: { color: '#fff', fontWeight: '600', fontSize: 15 },
+  buttonText: { textAlign: 'center', fontWeight: '600', fontSize: 15 },
   feedbackBox: { borderRadius: Radius.md, borderWidth: 1, padding: 12, marginTop: 10 },
   feedbackText: { fontSize: 13 },
   info: { fontSize: 13, lineHeight: 19 },

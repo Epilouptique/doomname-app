@@ -18,6 +18,17 @@ est prêt côté code et en cours de soumission au dépôt F-Droid ; voir
 - Thème clair/sombre automatique selon le système
 - **iPhone, iPad et Mac Apple Silicon** : liste en deux colonnes sur grand écran, rotation et Split View sur iPad (voir [iPad et Mac](#ipad-et-mac))
 
+## Accessibilité
+
+Chaque règle ci-dessous conditionne une déclaration sur l'App Store (App Store
+Connect → Accessibilité de l'app). La revérifier avant toute évolution d'écran.
+
+- **VoiceOver / TalkBack / Contrôle vocal** : tout bouton-icône porte un `accessibilityLabel` (clés `a11y.*` des traductions). Le swipe des alertes est doublé par des actions personnalisées (Activer/Désactiver, Supprimer). Les résultats et erreurs sont annoncés via `useAnnounce` (`lib/a11y.ts`).
+- **Texte agrandi** : pas de `height` fixe autour d'un texte (utiliser `minHeight`) ; les modales défilent.
+- **Contraste** : `useColors` bascule sur la palette `HighContrast` (`constants/theme.ts`, texte ≥ 4,5:1, contours ≥ 3:1) quand « Augmenter le contraste » est actif. Texte posé sur `accent`, `success` ou `danger` : couleur `onFill`.
+- **Sans la couleur seule** : l'état d'une alerte et le filtre actif se lisent aussi par l'icône ou le style du texte.
+- **Animations réduites** : transitions en fondu ; Reanimated suit déjà le réglage système.
+
 ## Stack
 
 - [Expo](https://expo.dev) SDK 54 / React Native 0.81.5

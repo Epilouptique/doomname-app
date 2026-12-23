@@ -6,11 +6,14 @@ import {
 import { useColors, Radius } from '../constants/theme';
 import { textWidth } from '../constants/layout';
 import { useTheme } from '../lib/theme';
+import { useLang } from '../lib/lang';
+import { useAnnounce } from '../lib/a11y';
 
 const API_BASE = 'https://domainwatch-production-1943.up.railway.app';
 
 export default function DeveloperScreen() {
   const { dark } = useTheme();
+  const { t } = useLang();
   const c = useColors(dark);
 
   const [email, setEmail] = useState('');
@@ -32,25 +35,28 @@ export default function DeveloperScreen() {
         body: JSON.stringify({ email: e, label: label.trim() || undefined })
       });
       const data = await res.json();
-      if (data.success) setSuccess('Votre clé API a été envoyée par email.');
-      else setError(data.error || 'Erreur lors de la création.');
+      if (data.success) setSuccess(t('developer.key_sent'));
+      else setError(data.error || t('developer.err_create'));
     } catch {
-      setError('Impossible de contacter le serveur.');
+      setError(t('home.err_server'));
     } finally {
       setLoading(false);
     }
   };
 
+  useAnnounce(success);
+  useAnnounce(error);
+
   const inputStyle = [s.input, { backgroundColor: c.surface2, borderColor: c.inputBorder, borderWidth: 1.5, color: c.text }];
 
   return (
     <ScrollView style={{ flex: 1, backgroundColor: c.bg }} contentContainerStyle={s.container}>
-      <Text style={[s.subtitle, { color: c.textMuted }]}>Intégrez la surveillance de domaines dans vos projets</Text>
+      <Text style={[s.subtitle, { color: c.textMuted }]}>{t('developer.intro')}</Text>
 
       <View style={[s.section, { backgroundColor: c.surface, borderColor: c.border }]}>
-        <Text style={[s.sectionTitle, { color: c.accent }]}>Endpoint</Text>
+        <Text accessibilityRole="header" style={[s.sectionTitle, { color: c.accent }]}>{t('developer.endpoint')}</Text>
         <View style={s.code}>
-          <Text style={s.codeText}>GET /api/v1/check?domain=exemple.com</Text>
+          <Text style={s.codeText}>GET /api/v1/check?domain={t('developer.example')}</Text>
         </View>
         <View style={s.code}>
           <Text style={s.codeText}>Authorization: Bearer dk_...</Text>
@@ -58,27 +64,29 @@ export default function DeveloperScreen() {
       </View>
 
       <View style={[s.section, { backgroundColor: c.surface, borderColor: c.border }]}>
-        <Text style={[s.sectionTitle, { color: c.accent }]}>Limites</Text>
-        <Text style={[s.info, { color: c.textMuted }]}>• 100 requêtes / jour</Text>
-        <Text style={[s.info, { color: c.textMuted }]}>• 3 clés max par email</Text>
-        <Text style={[s.info, { color: c.textMuted }]}>• Gratuit</Text>
+        <Text accessibilityRole="header" style={[s.sectionTitle, { color: c.accent }]}>{t('developer.limits')}</Text>
+        <Text style={[s.info, { color: c.textMuted }]}>• {t('developer.limit_requests')}</Text>
+        <Text style={[s.info, { color: c.textMuted }]}>• {t('developer.limit_keys')}</Text>
+        <Text style={[s.info, { color: c.textMuted }]}>• {t('developer.limit_free')}</Text>
       </View>
 
       <View style={[s.section, { backgroundColor: c.surface, borderColor: c.border }]}>
-        <Text style={[s.sectionTitle, { color: c.accent }]}>Obtenir une clé API</Text>
+        <Text accessibilityRole="header" style={[s.sectionTitle, { color: c.accent }]}>{t('developer.get_key')}</Text>
         <TextInput
-          style={inputStyle} placeholder="votre@email.com"
+          accessibilityLabel={t('a11y.email_field')}
+          style={inputStyle} placeholder={t('common.email_placeholder')}
           placeholderTextColor={c.textDim}
           value={email} onChangeText={setEmail}
           autoCapitalize="none" keyboardType="email-address"
         />
         <TextInput
-          style={inputStyle} placeholder="Label (optionnel)"
+          accessibilityLabel={t('developer.label_field')}
+          style={inputStyle} placeholder={t('developer.label_field')}
           placeholderTextColor={c.textDim}
           value={label} onChangeText={setLabel}
         />
-        <TouchableOpacity style={[s.button, { backgroundColor: c.accent }]} onPress={requestKey} disabled={loading}>
-          {loading ? <ActivityIndicator color="#fff" /> : <Text style={s.buttonText}>Recevoir ma clé par email</Text>}
+        <TouchableOpacity accessibilityRole="button" style={[s.button, { backgroundColor: c.accent }]} onPress={requestKey} disabled={loading}>
+          {loading ? <ActivityIndicator accessibilityLabel={t('a11y.loading')} color={c.onFill} /> : <Text style={[s.buttonText, { color: c.onFill }]}>{t('developer.send_key')}</Text>}
         </TouchableOpacity>
         {success ? (
           <View style={[s.feedbackBox, { backgroundColor: c.successDim, borderColor: c.successBorder }]}>
@@ -93,15 +101,15 @@ export default function DeveloperScreen() {
       </View>
 
       <View style={[s.section, { backgroundColor: c.surface, borderColor: c.border }]}>
-        <Text style={[s.sectionTitle, { color: c.accent }]}>Liens</Text>
-        <TouchableOpacity onPress={() => Linking.openURL('https://www.doomname.com/docs.html')}>
-          <Text style={[s.link, { color: c.accent }]}>📄 Documentation complète →</Text>
+        <Text accessibilityRole="header" style={[s.sectionTitle, { color: c.accent }]}>{t('developer.links')}</Text>
+        <TouchableOpacity accessibilityRole="link" accessibilityLabel={t('developer.docs')} onPress={() => Linking.openURL('https://www.doomname.com/docs.html')}>
+          <Text style={[s.link, { color: c.accent }]}>📄 {t('developer.docs')} →</Text>
         </TouchableOpacity>
-        <TouchableOpacity onPress={() => Linking.openURL('https://github.com/Epilouptique/domainwatch')} style={{ marginTop: 12 }}>
+        <TouchableOpacity accessibilityRole="link" accessibilityLabel="GitHub" onPress={() => Linking.openURL('https://github.com/Epilouptique/domainwatch')} style={{ marginTop: 12 }}>
           <Text style={[s.link, { color: c.accent }]}>🐙 GitHub →</Text>
         </TouchableOpacity>
-        <TouchableOpacity onPress={() => Linking.openURL('https://stats.uptimerobot.com/TZd3LdVQWB')} style={{ marginTop: 12 }}>
-          <Text style={[s.link, { color: c.accent }]}>📊 Status / Uptime →</Text>
+        <TouchableOpacity accessibilityRole="link" accessibilityLabel={t('developer.status')} onPress={() => Linking.openURL('https://stats.uptimerobot.com/TZd3LdVQWB')} style={{ marginTop: 12 }}>
+          <Text style={[s.link, { color: c.accent }]}>📊 {t('developer.status')} →</Text>
         </TouchableOpacity>
       </View>
     </ScrollView>
@@ -125,14 +133,14 @@ const s = StyleSheet.create({
   },
   codeText: { color: '#e8eaf0', fontFamily: 'monospace', fontSize: 12 },
   input: {
-    height: 48, borderRadius: Radius.md, paddingHorizontal: 14, marginBottom: 10,
+    minHeight: 48, borderRadius: Radius.md, paddingHorizontal: 14, marginBottom: 10,
     borderWidth: 1, fontSize: 15,
   },
   button: {
-    height: 48, borderRadius: Radius.md,
+    minHeight: 48, paddingVertical: 8, paddingHorizontal: 12, borderRadius: Radius.md,
     justifyContent: 'center', alignItems: 'center',
   },
-  buttonText: { color: '#fff', fontWeight: '600', fontSize: 15 },
+  buttonText: { textAlign: 'center', fontWeight: '600', fontSize: 15 },
   feedbackBox: { borderRadius: Radius.md, borderWidth: 1, padding: 12, marginTop: 10 },
   feedbackText: { fontSize: 13 },
   info: { fontSize: 14, marginBottom: 6 },

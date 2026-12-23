@@ -1,14 +1,15 @@
 import { ScrollView, View, Text, StyleSheet } from 'react-native';
+import { useColors, type ColorSchemeColors } from '../constants/theme';
 import { useTheme } from '../lib/theme';
 import { textWidth } from '../constants/layout';
 
 export default function CGVScreen() {
   const { dark } = useTheme();
-  const s = styles(dark);
+  const s = styles(useColors(dark));
 
   return (
     <ScrollView style={s.screen} contentContainerStyle={s.container}>
-      <Text style={s.title}>Conditions d'utilisation</Text>
+      <Text accessibilityRole="header" style={s.title}>Conditions d'utilisation</Text>
       <Text style={s.subtitle}>CGU / CGV — DoomName · Mise à jour : 14 juin 2026</Text>
 
       <Article num="Art. 1" title="Identification de l'éditeur" dark={dark}>
@@ -86,12 +87,12 @@ export default function CGVScreen() {
 }
 
 function Article({ num, title, dark, children }: { num: string; title: string; dark: boolean; children: React.ReactNode }) {
-  const s = styles(dark);
+  const s = styles(useColors(dark));
   return (
     <View style={s.card}>
       <View style={s.cardHeader}>
         <Text style={s.num}>{num}</Text>
-        <Text style={s.articleTitle}>{title}</Text>
+        <Text accessibilityRole="header" style={s.articleTitle}>{title}</Text>
       </View>
       {children}
     </View>
@@ -99,38 +100,38 @@ function Article({ num, title, dark, children }: { num: string; title: string; d
 }
 
 function Row({ label, val, dark }: { label: string; val: string; dark: boolean }) {
-  const s = styles(dark);
+  const s = styles(useColors(dark));
   return (
-    <View style={s.gridRow}>
+    <View accessible style={s.gridRow}>
       <Text style={s.gridLabel}>{label}</Text>
       <Text style={s.gridVal}>{val}</Text>
     </View>
   );
 }
 
-const styles = (dark: boolean) => StyleSheet.create({
-  screen: { flex: 1, backgroundColor: dark ? '#0f0f0e' : '#f9f9f8' },
+const styles = (c: ColorSchemeColors) => StyleSheet.create({
+  screen: { flex: 1, backgroundColor: c.bg },
   container: { ...textWidth, padding: 16, paddingTop: 32, paddingBottom: 48 },
-  title: { fontSize: 22, fontWeight: '700', color: dark ? '#eceae4' : '#1a1a18', marginBottom: 6 },
-  subtitle: { fontSize: 12, color: dark ? '#6b6b67' : '#aaa', marginBottom: 24 },
+  title: { fontSize: 22, fontWeight: '700', color: c.text, marginBottom: 6 },
+  subtitle: { fontSize: 12, color: c.textDim, marginBottom: 24 },
   card: {
-    backgroundColor: dark ? '#1a1a18' : '#ffffff',
+    backgroundColor: c.surface,
     borderRadius: 12, padding: 16, marginBottom: 12,
-    borderWidth: 1, borderColor: dark ? 'rgba(255,255,255,0.07)' : 'rgba(0,0,0,0.08)',
+    borderWidth: 1, borderColor: c.border,
   },
   cardHeader: { flexDirection: 'row', alignItems: 'baseline', gap: 10, marginBottom: 10 },
-  num: { fontSize: 11, fontWeight: '600', color: '#d97757', textTransform: 'uppercase', letterSpacing: 0.5 },
-  articleTitle: { fontSize: 14, fontWeight: '500', color: dark ? '#eceae4' : '#1a1a18', flex: 1 },
-  text: { fontSize: 13, color: dark ? '#8a8880' : '#6b6b67', lineHeight: 20, marginBottom: 8 },
-  item: { fontSize: 13, color: dark ? '#8a8880' : '#6b6b67', lineHeight: 22, paddingLeft: 4, marginBottom: 2 },
+  num: { fontSize: 11, fontWeight: '600', color: c.accent, textTransform: 'uppercase', letterSpacing: 0.5 },
+  articleTitle: { fontSize: 14, fontWeight: '500', color: c.text, flex: 1 },
+  text: { fontSize: 13, color: c.textMuted, lineHeight: 20, marginBottom: 8 },
+  item: { fontSize: 13, color: c.textMuted, lineHeight: 22, paddingLeft: 4, marginBottom: 2 },
   infoBlock: {
-    backgroundColor: dark ? 'rgba(217,119,87,0.12)' : 'rgba(217,119,87,0.10)',
+    backgroundColor: c.accentDim,
     borderRadius: 8, padding: 12, marginTop: 4,
     borderWidth: 1, borderColor: 'rgba(217,119,87,0.2)',
   },
-  infoText: { fontSize: 12, color: dark ? '#8a8880' : '#6b6b67', lineHeight: 18 },
-  gridRow: { flexDirection: 'row', gap: 12, marginBottom: 6 },
-  gridLabel: { fontSize: 11, color: dark ? '#4a4a46' : '#aaa', textTransform: 'uppercase', letterSpacing: 0.5, width: 60, paddingTop: 1 },
-  gridVal: { fontSize: 13, color: dark ? '#eceae4' : '#1a1a18', flex: 1 },
-  footer: { textAlign: 'center', fontSize: 11, color: dark ? '#4a4a46' : '#ccc', marginTop: 16 },
+  infoText: { fontSize: 12, color: c.textMuted, lineHeight: 18 },
+  gridRow: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 12, marginBottom: 6 },
+  gridLabel: { fontSize: 11, color: c.textDim, textTransform: 'uppercase', letterSpacing: 0.5, minWidth: 60, paddingTop: 1 },
+  gridVal: { fontSize: 13, color: c.text, flex: 1 },
+  footer: { textAlign: 'center', fontSize: 11, color: c.textDim, marginTop: 16 },
 });
