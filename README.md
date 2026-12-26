@@ -86,7 +86,7 @@ La fiche App Store n'existe qu'en français : les visuels EN ne servent pas enco
 |---|---|---|
 | Build | 1.2.0 (5), 23/12/2026 | 1.2.0 (15), 24/12/2026 |
 | Lecteur d'écran | VoiceOver validé sur iPhone et iPad | TalkBack validé |
-| État au 24/12/2026 | Soumise à la revue Apple le 24/12/2026, publication manuelle après validation | Brouillon de production dans la Play Console, bundle 15 à importer (en ligne : bundle 13, 1.1.0) |
+| État au 26/12/2026 | Validée par Apple, publication manuelle à déclencher | Envoyée à l'examen Google, publiée automatiquement après validation |
 
 Une fois la 1.2.0 iOS en ligne, déclarer dans App Store Connect > Accessibilité de l'app :
 VoiceOver, Contrôle vocal, Police plus grande, Différencier sans couleur seule,
