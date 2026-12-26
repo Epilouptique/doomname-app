@@ -63,13 +63,34 @@ constants/
 
 ### Captures iPad
 
-`docs/app-store/doomname-ipad-0X-*.png` (FR) et `doomname-ipad-en-0X-*.png` (EN), 2064 x 2752, à déposer dans l'emplacement « iPad 13 pouces », obligatoire dès que l'app prend en charge l'iPad. Les écrans montrés sont un rendu web du code de l'app avec des domaines fictifs. Pas de 04 (API) en anglais : cet écran n'est pas encore traduit.
+`docs/app-store/doomname-ipad-0X-*.png` (FR) et `doomname-ipad-en-0X-*.png` (EN), 2064 x 2752, à déposer dans l'emplacement « iPad 13 pouces », obligatoire dès que l'app prend en charge l'iPad. Les écrans montrés sont un rendu web du code de l'app avec des domaines fictifs. Pas de 04 (API) en anglais : la capture n'a pas été refaite depuis la traduction de cet écran.
 
 ### Avant de soumettre
 
 1. Lancer le build iOS de production et l'essayer sur un iPad via TestFlight : rotation, Split View, connexion, glissement sur une alerte.
 2. Déposer les captures iPad.
 3. Laisser exclues la Chine, la Russie et la Biélorussie.
+
+### Visuels d'en-tête et de recherche
+
+Dans `docs/app-store/`, affichés à partir d'iOS / iPadOS 27. Le visuel de recherche remplace les captures dans les résultats.
+
+- En-tête de la fiche, 3840 x 1646 : `doomname-ios-entete.png` (FR), `doomname-ios-en-entete.png` (EN)
+- Résultat de recherche, 3840 x 2560 : `doomname-ios-recherche.png` (FR), `doomname-ios-en-recherche.png` (EN)
+
+La fiche App Store n'existe qu'en français : les visuels EN ne servent pas encore.
+
+## Publication de la 1.2.0
+
+| | iOS | Android |
+|---|---|---|
+| Build | 1.2.0 (5), 23/12/2026 | 1.2.0 (15), 24/12/2026 |
+| Lecteur d'écran | VoiceOver validé sur iPhone et iPad | TalkBack validé |
+| État au 26/12/2026 | Validée par Apple, publication manuelle à déclencher | Envoyée à l'examen Google, publiée automatiquement après validation |
+
+Une fois la 1.2.0 iOS en ligne, déclarer dans App Store Connect > Accessibilité de l'app :
+VoiceOver, Contrôle vocal, Police plus grande, Différencier sans couleur seule,
+Contraste suffisant, Animations réduites.
 
 ## API
 
