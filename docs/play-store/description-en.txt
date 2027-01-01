@@ -1,0 +1,25 @@
+Is the domain name you want already taken? DoomName watches it and alerts you the moment it becomes available, by push notification and email.
+
+🔍 INSTANT CHECK
+Enter a domain name and its availability is checked live against the registry (WHOIS). Common extensions (.com, .io, .net…) are suggested as you type.
+
+🔔 AUTOMATIC ALERTS
+Add a registered domain to your watchlist in one tap. DoomName checks it every hour and confirms it is really free before alerting you, to avoid false alarms.
+
+📋 SIMPLE TO MANAGE
+• Optional alerts when a domain enters its grace or redemption period
+• Filter, search, pause and delete in one gesture
+• Sign in without a password: email link, Google or GitHub
+• Light or dark theme, in English and French
+
+⚙️ FREE PUBLIC API
+Developers can add domain checks to their own projects with the REST API (100 requests a day).
+
+✓ Free, with no subscription and no ads
+✓ Up to 50 active watches
+✓ Your data is never resold
+✓ Open source: the code is on GitHub
+
+Made for developers, indie makers, freelancers, web agencies and anyone waiting for an expired domain to become available again.
+
+DoomName is built by Hugo Vial-Jaime, an independent webmaster (Dahu-Concept, Gap, France).

@@ -51,3 +51,13 @@ domainwatch-7da80-firebase-adminsdk-fbsvc-f3cfa5e8fe.json
 .claude/
 CLAUDE.md
 AGENTS.md
+
+# --- regles ClaudeApp (binaires et secrets) ---
+*.apk
+*.aab
+*.keystore
+*.jks
+*.p8
+*.p12
+builds/
+_livraison/

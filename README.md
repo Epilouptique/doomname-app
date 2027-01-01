@@ -117,6 +117,16 @@ npx expo start
 npx eas build --platform android --profile production
 ```
 
+## Visuels des stores
+
+- `docs/app-store/` : App Store, 1290 x 2796, `doomname-ios-0X-*.png` (FR) et `doomname-ios-en-0X-*.png` (EN)
+  - En-tête de la fiche, 3840 x 1646 : `doomname-ios-entete.png` (FR), `doomname-ios-en-entete.png` (EN)
+  - Résultat de recherche, 3840 x 2560 : `doomname-ios-recherche.png` (FR), `doomname-ios-en-recherche.png` (EN)
+  - PNG sans transparence, textes dans la zone sûre Apple, affichés à partir d'iOS / iPadOS 27
+- `docs/playstore/` : Play Store, 1080 x 1920, `doomname-play-0X-*.png` (FR) et `doomname-play-en-0X-*.png` (EN)
+
+Ordre : 01 hero, 02 liste, 03 filtres, 04 api, 05 confiance, 06 extension.
+
 ## Variables de configuration
 
 Aucune variable d'environnement côté app — l'URL de l'API est définie directement dans le code source (`API_BASE` dans chaque écran). Le scheme Deep Link est `doomname` (configuré dans `app.json`).
